@@ -79,6 +79,14 @@ func (app *application) serve() error {
 		return err
 	}
 
+	// Log a message to say that we are waiting for any background goroutines to
+	// complete their tasks.
+	app.logger.Info("waiting for background tasks")
+
+	// Call Wait() to block until our application WaitGroup counte is zero --- essentially
+	// blocking until the background goroutines have finished.
+	app.wg.Wait()
+
 	// At this point we know that the graceful shutdown completed successfully and we
 	// log a "stopped server" message.
 	app.logger.Info("stopped server", "addr", srv.Addr)

@@ -205,3 +205,25 @@ func (app *application) readInt(qs url.Values, key string, defaultValue int, v *
 	// Otherwise, return the converted integer value.
 	return i
 }
+
+// The background() helper accepts an arbitary function as a parameter.
+func (app *application) background(fn func()) {
+
+	// Use the Go() method to launch the background goroutine. The code inside
+	// this is exactly the same as in the previous chapter ---we are just now
+	// launching the goroutine using the WaitGruop's Go() method instead of the
+	// regular go() keyword.
+
+	app.wg.Go(func() {
+		// Recover any panic.
+		defer func() {
+			pv := recover()
+			if pv != nil {
+				app.logger.Error(fmt.Sprintf("%v", pv))
+			}
+		}()
+
+		// Execute the arbitrary function that we passed as the parameter.
+		fn()
+	})
+}
