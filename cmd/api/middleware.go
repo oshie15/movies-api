@@ -197,3 +197,29 @@ func (app *application) authenticate(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+func (app *application) requireActivatedUser(next http.HandlerFunc) http.HandlerFunc {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Use the contextGetAuthenticatedUser() helper that we made earlier to retrieve
+		// the authenticated user information from the request context. If there
+		// is no such information in the request context, the found variable will
+		// be false and we call the authenticationRequiredResponse() method to inform
+		// the client that they should authenticate before trying again.
+		authenticatedUser, found := app.contextGetAuthenticatedUser(r)
+		if !found {
+			app.authenticationRequiredResponse(w, r)
+			return
+		}
+
+		// If the user is not activated, use the inactiveAccountResponse() helper to
+		// inform them that they need to activate their account.
+		if !authenticatedUser.Activated {
+			app.inactiveAccountResponse(w, r)
+			return
+		}
+
+		// Call the next handler in the chain
+		next.ServeHTTP(w, r)
+
+	})
+}
