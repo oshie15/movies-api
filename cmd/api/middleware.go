@@ -223,3 +223,38 @@ func (app *application) requireActivatedUser(next http.HandlerFunc) http.Handler
 
 	})
 }
+
+// Notice that the first argument in the requirePermission() function represents the
+// permission code that we want the user to have.
+func (app *application) requirePermission(code string, next http.HandlerFunc) http.HandlerFunc {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Check that the user is authenticated and activated, just like before.
+		authenticatedUser, found := app.contextGetAuthenticatedUser(r)
+		if !found {
+			app.authenticationRequiredResponse(w, r)
+			return
+		}
+
+		if !authenticatedUser.Activated {
+			app.inactiveAccountResponse(w, r)
+			return
+		}
+
+		// Get the slice of permissions for the user.
+		permissions, err := app.models.Permissions.GetAllForUSer(int(authenticatedUser.ID))
+		if err != nil {
+			app.serverErrorResponse(w, r, err)
+			return
+		}
+
+		// Check if the slice includes the required permission. If it doesn't, then
+		// return a 403 Forbidden response.
+		if !permissions.Include(code) {
+			app.missingPermissionResponse(w, r)
+			return
+		}
+
+		// Otherwise they have the required permission so we call the next handler in the chain.
+		next.ServeHTTP(w, r)
+	})
+}
